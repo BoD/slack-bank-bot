@@ -3,10 +3,10 @@ import com.bmuschko.gradle.docker.tasks.image.Dockerfile
 import com.bmuschko.gradle.docker.tasks.image.Dockerfile.CopyFileInstruction
 
 plugins {
-  kotlin("jvm")
+  alias(libs.plugins.kotlin.jvm)
   id("application")
-  id("com.bmuschko.docker-java-application")
-  kotlin("plugin.serialization")
+  alias(libs.plugins.dockerJavaApplication)
+  alias(libs.plugins.kotlin.serialization)
 }
 
 group = "org.jraf"
@@ -21,27 +21,27 @@ application {
 }
 
 dependencies {
-  implementation(KotlinX.coroutines.jdk9)
+  implementation(libs.kotlinx.coroutines.jdk9)
 
   // Ktor
-  implementation(Ktor.client.core)
-  implementation(Ktor.client.contentNegotiation)
-  implementation(Ktor.client.auth)
-  implementation(Ktor.client.logging)
-  implementation(Ktor.plugins.serialization.kotlinx.json)
-  implementation(Ktor.client.okHttp)
+  implementation(libs.ktor.client.core)
+  implementation(libs.ktor.client.contentNegotiation)
+  implementation(libs.ktor.client.auth)
+  implementation(libs.ktor.client.logging)
+  implementation(libs.ktor.serialization.kotlinxJson)
+  implementation(libs.ktor.client.okhttp)
 
-  implementation(KotlinX.serialization.json)
+  implementation(libs.kotlinx.serialization.json)
 
   // Slack
-  implementation("org.jraf.klibslack", "klibslack", "_")
+  implementation(libs.klibslack)
 
   // Logging
-  implementation("org.jraf.klibnanolog", "klibnanolog", "_")
+  implementation(libs.klibnanolog)
 
-  implementation(KotlinX.cli)
+  implementation(libs.kotlinx.cli)
 
-  implementation(KotlinX.datetime)
+  implementation(libs.kotlinx.datetime)
 }
 
 docker {
