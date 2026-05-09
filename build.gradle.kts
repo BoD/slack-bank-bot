@@ -36,6 +36,9 @@ dependencies {
   // Slack
   implementation(libs.klibslack)
 
+  // GoCardless
+  implementation(libs.klibgocardless)
+
   // Logging
   implementation(libs.klibnanolog)
 

@@ -6,6 +6,7 @@ kotlinx-serialization = "1.11.0"
 kotlinx-cli = "0.3.6"
 kotlinx-datetime = "0.8.0"
 klibslack = "1.0.2"
+klibgocardless = "1.0.0-SNAPSHOT"
 klibnanolog = "1.2.0"
 
 [plugins]
@@ -23,6 +24,7 @@ ktor-serialization-kotlinxJson = { group = "io.ktor", name = "ktor-serialization
 ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.ref = "ktor" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 klibslack = { group = "org.jraf.klibslack", name = "klibslack", version.ref = "klibslack" }
+klibgocardless = { group = "org.jraf.klibgocardless", name = "klibgocardless", version.ref = "klibgocardless" }
 klibnanolog = { group = "org.jraf.klibnanolog", name = "klibnanolog", version.ref = "klibnanolog" }
 kotlinx-cli = { group = "org.jetbrains.kotlinx", name = "kotlinx-cli", version.ref = "kotlinx-cli" }
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinx-datetime" }

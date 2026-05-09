@@ -31,6 +31,10 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
+import org.jraf.klibgocardless.client.GoCardlessClient
+import org.jraf.klibgocardless.client.configuration.HttpConfiguration
+import org.jraf.klibgocardless.client.configuration.HttpLoggingLevel
+import org.jraf.klibgocardless.model.Transaction
 import org.jraf.klibnanolog.logd
 import org.jraf.klibnanolog.loge
 import org.jraf.klibnanolog.logi
@@ -39,19 +43,16 @@ import org.jraf.klibslack.client.SlackClient
 import org.jraf.klibslack.client.configuration.ClientConfiguration
 import org.jraf.slackbankbot.arguments.Account
 import org.jraf.slackbankbot.arguments.Arguments
-import org.jraf.slackbankbot.nordigen.client.NordigenClient
-import org.jraf.slackbankbot.nordigen.client.configuration.HttpConfiguration
-import org.jraf.slackbankbot.nordigen.client.configuration.HttpLoggingLevel
 import java.math.BigDecimal
 import kotlin.system.exitProcess
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
-import org.jraf.slackbankbot.nordigen.client.configuration.ClientConfiguration as NordigenClientConfiguration
+import org.jraf.klibgocardless.client.configuration.ClientConfiguration as GoCardlessClientConfiguration
 
-private fun createNordigenClient(secretId: String, secretKey: String) = NordigenClient(
-  NordigenClientConfiguration(
+private fun createGoCardlessClient(secretId: String, secretKey: String) = GoCardlessClient.newInstance(
+  GoCardlessClientConfiguration(
     secretId = secretId,
     secretKey = secretKey,
 //    httpConfiguration = HttpConfiguration(httpProxy = HttpProxy(host = "localhost", port = 8888))
@@ -73,7 +74,7 @@ suspend fun main(args: Array<String>) {
 }
 
 private suspend fun renew(arguments: Arguments.Renew) {
-  val nordigenClient = createNordigenClient(arguments.nordigenSecretId, arguments.nordigenSecretKey)
+  val nordigenClient = createGoCardlessClient(arguments.nordigenSecretId, arguments.nordigenSecretKey)
   val agreementId = nordigenClient.createEndUserAgreement(institutionId = arguments.institutionId).getOrThrow()
   logd("userAgreementId=$agreementId")
   val requisitionLink = nordigenClient.createRequisition(
@@ -84,11 +85,11 @@ private suspend fun renew(arguments: Arguments.Renew) {
 }
 
 private suspend fun startBot(arguments: Arguments.Bot) {
-  val nordigenClient = createNordigenClient(arguments.nordigenSecretId, arguments.nordigenSecretKey)
+  val nordigenClient = createGoCardlessClient(arguments.nordigenSecretId, arguments.nordigenSecretKey)
 
   val slackClient = SlackClient.newInstance(ClientConfiguration("", arguments.slackAuthToken))
 
-  val lastTransactions = mutableMapOf<Account, List<NordigenClient.Transaction>>()
+  val lastTransactions = mutableMapOf<Account, List<Transaction>>()
   while (true) {
     try {
       var text = ""
@@ -213,7 +214,7 @@ private suspend fun startBot(arguments: Arguments.Bot) {
 private fun LocalDate.monthName(): String =
   month.name.lowercase().replaceFirstChar { it.uppercase() }
 
-private fun List<NordigenClient.Transaction>.spentEarnedNet(
+private fun List<Transaction>.spentEarnedNet(
   startDateInclusive: LocalDate,
   endDateExclusive: LocalDate?,
 ): Triple<BigDecimal, BigDecimal, BigDecimal> {
