@@ -7,3 +7,5 @@ out
 !.idea/copyright
 !.idea/codeStyles
 versions.properties
+client_secret_credentials.json
+google-sheets-tokens

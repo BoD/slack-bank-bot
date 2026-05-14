@@ -1,0 +1,28 @@
+CREATE TABLE Transactions (
+  id TEXT NOT NULL PRIMARY KEY,
+  date TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL,
+  label TEXT NOT NULL
+) WITHOUT ROWID;
+
+insertOrUpdate:
+INSERT OR REPLACE INTO Transactions (
+  id,
+  date,
+  amount_cents,
+  label
+) VALUES (
+  :id,
+  :date,
+  :amountCents,
+  :label
+);
+
+selectAll:
+SELECT
+  id, date, amount_cents, label
+FROM
+  Transactions
+ORDER BY
+  date DESC,
+  label DESC;

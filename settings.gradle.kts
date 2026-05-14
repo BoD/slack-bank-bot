@@ -10,8 +10,8 @@ pluginManagement {
 dependencyResolutionManagement {
   @Suppress("UnstableApiUsage")
   repositories {
-    mavenCentral()
     mavenLocal()
+    mavenCentral()
   }
 }
 

@@ -15,5 +15,5 @@ DOCKER_USERNAME=<your docker hub login> DOCKER_PASSWORD=<your docker hub passwor
 
 ```
 docker pull bodlulu/slack-bank-bot
-docker run bodlulu/slack-bank-bot -n <nordigen refresh token> -s <slack token> -c <slack channel> "Account 1 name:account1id" "Account 2 name:account2id" 
+docker run bodlulu/slack-bank-bot -g <GoCardless secret id> -k <GoCardless secret key> -s <Slack auth token> -c <Slack channel> "Account 1 name:account1id" "Account 2 name:account2id" 
 ```

@@ -7,14 +7,12 @@ plugins {
   id("application")
   alias(libs.plugins.dockerJavaApplication)
   alias(libs.plugins.kotlin.serialization)
+  alias(libs.plugins.sqlDelight)
+  alias(libs.plugins.tapmoc)
 }
 
 group = "org.jraf"
 version = "1.0.0"
-
-kotlin {
-  jvmToolchain(11)
-}
 
 application {
   mainClass.set("MainKt")
@@ -42,9 +40,32 @@ dependencies {
   // Logging
   implementation(libs.klibnanolog)
 
+  // CLI
   implementation(libs.kotlinx.cli)
 
+  // Date time
   implementation(libs.kotlinx.datetime)
+
+  // SQLDelight
+  implementation(libs.sqlDelight.driver)
+
+  // Initial CSV import, no longer used
+//   implementation("org.jetbrains.kotlinx:dataframe:1.0.0-Beta5")
+
+  // Google Sheets
+  implementation(libs.google.apiClient)
+  implementation(libs.google.oauthClient)
+  implementation(libs.google.apiServicesSheets)
+}
+
+sqldelight {
+  databases {
+    register("InternalDatabase") {
+      packageName.set("org.jraf.slackbankbot.database.internal")
+      generateAsync.set(true)
+      schemaOutputDirectory.set(file("src/main/sqldelight/schema"))
+    }
+  }
 }
 
 docker {
@@ -74,6 +95,12 @@ tasks.withType<Dockerfile> {
       if (instruction.keyword == CopyFileInstruction.KEYWORD) 1 else 0
     }
   )
+}
+
+tapmoc {
+  java(11)
+  kotlin(libs.versions.kotlin.get())
+  checkDependencies()
 }
 
 // `./gradlew refreshVersions` to update dependencies

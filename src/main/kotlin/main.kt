@@ -43,6 +43,9 @@ import org.jraf.klibslack.client.SlackClient
 import org.jraf.klibslack.client.configuration.ClientConfiguration
 import org.jraf.slackbankbot.arguments.Account
 import org.jraf.slackbankbot.arguments.Arguments
+import org.jraf.slackbankbot.database.Database
+import org.jraf.slackbankbot.googlesheets.GoogleSheetsClient
+import java.io.File
 import java.math.BigDecimal
 import kotlin.system.exitProcess
 import kotlin.time.Clock
@@ -74,10 +77,10 @@ suspend fun main(args: Array<String>) {
 }
 
 private suspend fun renew(arguments: Arguments.Renew) {
-  val nordigenClient = createGoCardlessClient(arguments.nordigenSecretId, arguments.nordigenSecretKey)
-  val agreementId = nordigenClient.createEndUserAgreement(institutionId = arguments.institutionId).getOrThrow()
+  val goCardlessClient = createGoCardlessClient(arguments.goCardlessSecretId, arguments.goCardlessSecretKey)
+  val agreementId = goCardlessClient.createEndUserAgreement(institutionId = arguments.institutionId).getOrThrow()
   logd("userAgreementId=$agreementId")
-  val requisitionLink = nordigenClient.createRequisition(
+  val requisitionLink = goCardlessClient.createRequisition(
     institutionId = arguments.institutionId,
     agreementId = agreementId,
   ).getOrThrow()
@@ -85,11 +88,16 @@ private suspend fun renew(arguments: Arguments.Renew) {
 }
 
 private suspend fun startBot(arguments: Arguments.Bot) {
-  val nordigenClient = createGoCardlessClient(arguments.nordigenSecretId, arguments.nordigenSecretKey)
+  val goCardlessClient = createGoCardlessClient(arguments.goCardlessSecretId, arguments.goCardlessSecretKey)
 
   val slackClient = SlackClient.newInstance(ClientConfiguration("", arguments.slackAuthToken))
 
+  val googleSheetsClient = GoogleSheetsClient(File("/google-sheets-tokens"))
+
   val lastTransactions = mutableMapOf<Account, List<Transaction>>()
+  val databases: Map<Account, Database> = arguments.accounts.associateWith {
+    Database(File("/databases/${it.name.sanitizeFileName()}.db"))
+  }
   while (true) {
     try {
       var text = ""
@@ -105,7 +113,7 @@ private suspend fun startBot(arguments: Arguments.Bot) {
               """.trimIndent(),
         )
 
-        val transactionsResult = nordigenClient.getTransactions(account.id)
+        val transactionsResult = goCardlessClient.getTransactions(account.id)
         transactionsResult.fold(
           onFailure = { error ->
             logw(error, "Error getting transactions")
@@ -117,6 +125,23 @@ private suspend fun startBot(arguments: Arguments.Bot) {
               // We get the same transactions multiple times with different internal ids - so remove duplicates based on
               // equals/hashCode which is based on the transaction date, amount and label.
               .distinct()
+
+            val database = databases[account]!!
+            // Save transactions to db
+            logd("Saving ${transactions.size} transactions to ${account.name} db")
+            saveTransactions(
+              transactions = transactions,
+              database = database,
+            )
+
+            // Upload transactions to Google Sheets
+            logd("Uploading all ${account.name} transactions to Google Sheets")
+            uploadTransactionsToGoogleSheets(
+              client = googleSheetsClient,
+              database = database,
+              account = account,
+            )
+
             val lastTransactionsForAccount = lastTransactions[account].orEmpty().toSet()
             if (lastTransactionsForAccount.isEmpty()) {
               logd("No last transactions for account ${account.name}: skipping")
@@ -174,7 +199,7 @@ private suspend fun startBot(arguments: Arguments.Bot) {
                     "net ${netThisMonth.formatted(withEmoji = true)}\n"
 
                 // Balance
-                val balanceResult = nordigenClient.getBalance(account.id)
+                val balanceResult = goCardlessClient.getBalance(account.id)
                 text += if (balanceResult.isFailure) {
                   val e = balanceResult.exceptionOrNull()!!
                   logw(e, "Could not get balance for ${account.name}")
@@ -209,6 +234,34 @@ private suspend fun startBot(arguments: Arguments.Bot) {
     )
     delay(6.hours + 10.minutes) // Add a few minutes because it looks like the backend is not exactly precise in its rate limiting.
   }
+}
+
+private suspend fun saveTransactions(
+  transactions: List<Transaction>,
+  database: Database
+) {
+  for (transaction in transactions) {
+    database.insertOrUpdateTransaction(
+      Database.Transaction(
+        id = transaction.internalId,
+        date = transaction.date,
+        amount = transaction.amount,
+        label = transaction.label,
+      ),
+    )
+  }
+}
+
+private suspend fun uploadTransactionsToGoogleSheets(
+  client: GoogleSheetsClient,
+  database: Database,
+  account: Account
+) {
+  val allTransactions = database.getAllTransactions()
+  client.uploadTransactions(
+    spreadsheetId = account.googleSheetsDocId,
+    allTransactions = allTransactions,
+  )
 }
 
 private fun LocalDate.monthName(): String =
@@ -250,3 +303,6 @@ private fun String.withSpaces(): String {
     integerPartWithSpaces
   }
 }
+
+private fun String.sanitizeFileName(): String =
+  replace(Regex("[^a-zA-Z0-9._-]"), "_")

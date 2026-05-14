@@ -41,32 +41,32 @@ class Arguments(av: Array<String>) {
     private set
 
   inner class Bot : Subcommand("bot", "Run the Slack bot") {
-    val nordigenSecretId: String by option(
+    val goCardlessSecretId: String by option(
       type = ArgType.String,
-      fullName = "nordigen-secret-id",
-      shortName = "n",
-      description = "Nordigen secret id"
+      fullName = "gocardless-secret-id",
+      shortName = "g",
+      description = "GoCardless secret id",
     ).required()
 
-    val nordigenSecretKey: String by option(
+    val goCardlessSecretKey: String by option(
       type = ArgType.String,
-      fullName = "nordigen-secret-key",
+      fullName = "gocardless-secret-key",
       shortName = "k",
-      description = "Nordigen secret key"
+      description = "GoCardless secret key",
     ).required()
 
     val slackAuthToken: String by option(
       type = ArgType.String,
       fullName = "slack-auth-token",
       shortName = "s",
-      description = "Slack auth token"
+      description = "Slack auth token",
     ).required()
 
     val slackChannel: String by option(
       type = ArgType.String,
       fullName = "slack-channel",
       shortName = "c",
-      description = "Slack channel"
+      description = "Slack channel",
     ).required()
 
     val ignoreInSpentEarned: List<String> by option(
@@ -79,7 +79,7 @@ class Arguments(av: Array<String>) {
     private val accountsStr: List<String> by argument(
       type = ArgType.String,
       fullName = "accounts",
-      description = "Accounts"
+      description = "Accounts",
     ).vararg()
 
     val accounts: List<Account> get() = accountsStr.map(String::toAccount)
@@ -91,26 +91,26 @@ class Arguments(av: Array<String>) {
   var isRenewSubcommand: Boolean = false
     private set
 
-  inner class Renew : Subcommand("renew", "Renew the Nordigen token") {
-    val nordigenSecretId: String by option(
+  inner class Renew : Subcommand("renew", "Renew the GoCardless token") {
+    val goCardlessSecretId: String by option(
       type = ArgType.String,
-      fullName = "nordigen-secret-id",
-      shortName = "n",
-      description = "Nordigen secret id"
+      fullName = "gocardless-secret-id",
+      shortName = "g",
+      description = "GoCardless secret id",
     ).required()
 
-    val nordigenSecretKey: String by option(
+    val goCardlessSecretKey: String by option(
       type = ArgType.String,
-      fullName = "nordigen-secret-key",
+      fullName = "gocardless-secret-key",
       shortName = "k",
-      description = "Nordigen secret key"
+      description = "GoCardless secret key",
     ).required()
 
     val institutionId: String by option(
       type = ArgType.String,
       fullName = "institution-id",
       shortName = "i",
-      description = "Institution id"
+      description = "Institution id",
     ).required()
 
     override fun execute() {
@@ -127,9 +127,13 @@ class Arguments(av: Array<String>) {
   }
 }
 
-data class Account(val name: String, val id: String)
+data class Account(
+  val name: String,
+  val id: String,
+  val googleSheetsDocId: String,
+)
 
 private fun String.toAccount(): Account {
-  val (name, id) = split(':')
-  return Account(name, id)
+  val (name, id, googleSheetsDocId) = split(':')
+  return Account(name, id, googleSheetsDocId)
 }
