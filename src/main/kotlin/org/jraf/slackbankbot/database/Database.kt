@@ -122,20 +122,37 @@ class Database(
 // Initial CSV import
 //suspend fun main() {
 //  val df = DataFrame.readCsv(
-//    File("/Users/bod/Tmp/bourso-all.csv"),
+//    File("/Users/bod/Tmp/Caisse_d_Epargne.csv"),
 //    delimiter = ';',
-//    parserOptions = ParserOptions(locale = Locale.FRANCE),
-//    colTypes = mapOf("amount" to ColType.String),
+//    parserOptions = ParserOptions(
+//      locale = Locale.FRANCE,
+//      dateTime = DateTimeParserOptions.Kotlin.withFormat(
+//        LocalDate.Format {
+//          day(padding = Padding.ZERO)
+//          char('/')
+//          monthNumber(padding = Padding.ZERO)
+//          char('/')
+//          year()
+//        },
+//      ),
+//    ),
+//    colTypes = mapOf(
+//      "Debit" to ColType.String,
+//      "Credit" to ColType.String,
+//    ),
 //  )
 //
-//  val database = Database(File("/Users/bod/Tmp/bourso-initial-import-cents.db"))
+//  val database = Database(File("/Users/bod/Tmp/Caisse_d_Epargne.db"))
 //  for ((index, row) in df.rowsReversed().withIndex()) {
+//    val amount = row["Credit"]?.toString() ?: row["Debit"].toString()
+//    val label = listOfNotNull(row["Libelle simplifie"], row["Libelle operation"], row["Reference"], row["Informations complementaires"]).joinToString(" / ")
+//      .trim()
 //    database.insertOrUpdateTransaction(
 //      Database.Transaction(
 //        id = "csvImport-${index.toString().padStart(4, '0')}",
-//        date = row["dateVal"] as LocalDate,
-//        amount = BigDecimal(row["amount"].toString().replace(",", ".").replace(" ", "")),
-//        label = row["label"] as String,
+//        date = row["Date de comptabilisation"] as LocalDate,
+//        amount = BigDecimal(amount.replace(",", ".").replace(" ", "")),
+//        label = label,
 //      ),
 //    )
 //  }
