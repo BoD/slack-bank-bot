@@ -69,7 +69,7 @@ class GoogleSheetsClient(
     return AuthorizationCodeInstalledApp(flow, receiver).authorize("user")
   }
 
-  private val sheets: Sheets by lazy {
+  private fun getSheets(): Sheets {
     val httpTransport = GoogleNetHttpTransport.newTrustedTransport()
     val jsonFactory: JsonFactory = GsonFactory.getDefaultInstance()
     val credentials = getCredentials(
@@ -77,7 +77,7 @@ class GoogleSheetsClient(
       jsonFactory = jsonFactory,
       savedTokensDir = savedTokensDir,
     )
-    Sheets.Builder(
+    return Sheets.Builder(
       /* transport = */ httpTransport,
       /* jsonFactory = */jsonFactory,
       /* httpRequestInitializer = */credentials,
@@ -91,7 +91,7 @@ class GoogleSheetsClient(
     allTransactions: List<Database.Transaction>
   ) {
     val range = "Data!A2"
-    val response = sheets.spreadsheets().values()
+    val response = getSheets().spreadsheets().values()
       .update(
         spreadsheetId,
         range,
@@ -115,3 +115,10 @@ class GoogleSheetsClient(
     logd("Updated cells: ${response.updatedCells}")
   }
 }
+
+//fun main() {
+//  val googleSheetsClient = GoogleSheetsClient(File("/Users/bod/Tmp/google-sheets-tokens"))
+//  val range = "Data!A2"
+//  val response: ValueRange = googleSheetsClient.getSheets().spreadsheets().values().get("1tMtAXntBzkWjEMdI6ZF4UVvfPEOblGLeHxa7_TJL0wA", range).execute()
+//  println(response.values)
+//}

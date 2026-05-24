@@ -136,11 +136,16 @@ private suspend fun startBot(arguments: Arguments.Bot) {
 
             // Upload transactions to Google Sheets
             logd("Uploading all ${account.name} transactions to Google Sheets")
-            uploadTransactionsToGoogleSheets(
-              client = googleSheetsClient,
-              database = database,
-              account = account,
-            )
+            try {
+              uploadTransactionsToGoogleSheets(
+                client = googleSheetsClient,
+                database = database,
+                account = account,
+              )
+            } catch (t: Throwable) {
+              loge(t, "Error uploading transactions to Google Sheets for ${account.name}")
+              text += "_${account.name}_\n:warning: Error uploading transactions to Google Sheets: ${t.message}\n\n"
+            }
 
             val lastTransactionsForAccount = lastTransactions[account].orEmpty().toSet()
             if (lastTransactionsForAccount.isEmpty()) {
