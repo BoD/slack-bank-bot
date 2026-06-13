@@ -157,3 +157,80 @@ class Database(
 //    )
 //  }
 //}
+
+//data class Statement(
+//  val operations: List<StatementOperation>
+//)
+//
+//data class StatementOperation(
+//  @get:JsonPropertyDescription("Date of the operation with this format: yyyy-MM-dd e.g. \"2018-12-31\"")
+//  val date: String,
+//
+//  @get:JsonPropertyDescription("Full label of the operation")
+//  val label: String,
+//
+//  @get:JsonPropertyDescription("Amount of the operation, without currency, always use dot, either positive (credit) or negative (debit) e.g. \"123.45\" or \"-42.10\"")
+//  val amount: String,
+//)
+//
+//
+//private val openAIClient = OpenAIOkHttpClient.builder()
+//  .apiKey("xxx")
+//  .build()
+//
+//private fun extractStatement(file: File): Statement {
+//  val base64Url = "data:application/pdf;base64," + Base64.getEncoder().encodeToString(file.readBytes())
+//  val responseInputFile: ResponseInputFile = ResponseInputFile.builder()
+//    .fileData(base64Url)
+//    .filename("bank-statement.pdf")
+//    .build()
+//  val responseInputImage = ResponseInputContent.ofInputFile(responseInputFile)
+//
+//  val responseInputItem = ResponseInputItem.ofMessage(
+//    ResponseInputItem.Message.builder()
+//      .role(ResponseInputItem.Message.Role.USER)
+//      .addInputTextContent("Extract all the operations (credits, debits) from this bank statement. Include the full label for each operation (notice that some labels are multi-lined, in that case include all the lines separated with \" - \"). **IMPORTANT**: pay close attention to which column the amount is in: in the 'Débit' column (left), the operation is a debit (the amount must be returned as negative) / in the 'Crédit' column (right): positive amount. For instance, cheques are all almost certainly debits. Return the operations in the same order they are in the document.")
+//      .addContent(responseInputImage)
+//      .build(),
+//  )
+//  val responseCreateParams: StructuredResponseCreateParams<Statement> = ResponseCreateParams.builder()
+//    .inputOfResponse(listOf(responseInputItem))
+//    .model(ChatModel.GPT_5_4_MINI)
+//    .text(Statement::class.java)
+//    .build()
+//
+//  val statement =
+//    openAIClient.responses().create(responseCreateParams).output()
+//      .map { it.message().get() }
+//      .flatMap { it.content() }
+//      .map { it.outputText().get() }
+//      .first()
+//  return statement
+//}
+//
+//suspend fun main() {
+//  val dir = File("/Users/bod/Tmp/releves-jean-lubek")
+//  for (file in dir.listFiles().sorted()) {
+//    if (file.name.startsWith("xxx")) continue
+//    println(file)
+//
+//    readln()
+//
+//    val statement = extractStatement(file)
+//    println(statement.operations.joinToString("\n") { "${it.date} | ${it.amount} | ${it.label}" })
+//
+//    val database = Database(File("/Users/bod/Tmp/Caisse_d_Epargne.db"))
+//    for ((index, operation) in statement.operations.withIndex()) {
+//      database.insertOrUpdateTransaction(
+//        Database.Transaction(
+//          id = "pdfImport-${file.nameWithoutExtension}-${index.toString().padStart(4, '0')}",
+//          date = LocalDate.parse(operation.date),
+//          amount = BigDecimal(operation.amount),
+//          label = operation.label,
+//        ),
+//      )
+//    }
+//    file.renameTo(File(file.parentFile, "xxx-${file.name}"))
+//  }
+
+}

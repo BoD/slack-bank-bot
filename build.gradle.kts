@@ -51,6 +51,7 @@ dependencies {
 
   // Initial CSV import, no longer used
 //   implementation("org.jetbrains.kotlinx:dataframe:1.0.0-Beta5")
+//  implementation(libs.openai)
 
   // Google Sheets
   implementation(libs.google.apiClient)

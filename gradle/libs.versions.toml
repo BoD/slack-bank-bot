@@ -17,6 +17,7 @@ tapmoc = "0.4.2"
 google-apiClient = "2.9.0"
 google-oauthClient = "1.39.0"
 google-apiServicesSheets = "v4-rev20260213-2.0.0"
+#openai = "4.39.1"
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
@@ -43,3 +44,4 @@ sqlDelight-driver = { group = "app.cash.sqldelight", name = "sqlite-driver", ver
 google-apiClient = { group = "com.google.api-client", name = "google-api-client", version.ref = "google-apiClient" }
 google-oauthClient = { group = "com.google.oauth-client", name = "google-oauth-client-jetty", version.ref = "google-oauthClient" }
 google-apiServicesSheets = { group = "com.google.apis", name = "google-api-services-sheets", version.ref = "google-apiServicesSheets" }
+#openai = { group = "com.openai", name = "openai-java", version.ref = "openai" }
