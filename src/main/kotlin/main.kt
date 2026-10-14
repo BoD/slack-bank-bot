@@ -23,8 +23,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-@file:OptIn(ExperimentalTime::class)
-
 import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -51,7 +49,6 @@ import kotlin.system.exitProcess
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.ExperimentalTime
 import org.jraf.klibgocardless.client.configuration.ClientConfiguration as GoCardlessClientConfiguration
 
 private fun createGoCardlessClient(secretId: String, secretKey: String) = GoCardlessClient.newInstance(

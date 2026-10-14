@@ -30,7 +30,6 @@ import com.google.api.client.extensions.java6.auth.oauth2.AuthorizationCodeInsta
 import com.google.api.client.extensions.jetty.auth.oauth2.LocalServerReceiver
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeFlow
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
-import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.api.client.json.gson.GsonFactory
@@ -70,7 +69,7 @@ class GoogleSheetsClient(
   }
 
   private fun getSheets(): Sheets {
-    val httpTransport = GoogleNetHttpTransport.newTrustedTransport()
+    val httpTransport = NetHttpTransport.Builder().build()
     val jsonFactory: JsonFactory = GsonFactory.getDefaultInstance()
     val credentials = getCredentials(
       httpTransport = httpTransport,
@@ -117,7 +116,7 @@ class GoogleSheetsClient(
 }
 
 //fun main() {
-//  val googleSheetsClient = GoogleSheetsClient(File("/Users/bod/Tmp/google-sheets-tokens"))
+//  val googleSheetsClient = GoogleSheetsClient(File("google-sheets-tokens"))
 //  val range = "Data!A2"
 //  val response: ValueRange = googleSheetsClient.getSheets().spreadsheets().values().get("1tMtAXntBzkWjEMdI6ZF4UVvfPEOblGLeHxa7_TJL0wA", range).execute()
 //  println(response.values)
