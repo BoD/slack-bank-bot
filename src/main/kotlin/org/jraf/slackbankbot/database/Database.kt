@@ -36,7 +36,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import org.jraf.slackbankbot.database.internal.InternalDatabase
-import org.jraf.slackbankbot.database.internal.TransactionsQueries
 import java.io.File
 import java.math.BigDecimal
 import java.util.Properties
@@ -45,20 +44,20 @@ class Database(
   private val databaseFile: File,
 ) {
   private val mutex = Mutex()
-  private var isInitialized = false
 
-  private lateinit var recordQueries: TransactionsQueries
+  private lateinit var database: InternalDatabase
 
   private suspend fun init() {
-    if (isInitialized) return
     mutex.withLock {
-      if (isInitialized) return
-      val driver: SqlDriver = JdbcSqliteDriver("jdbc:sqlite:${databaseFile.absolutePath}", Properties())
-      recordQueries = InternalDatabase(driver).transactionsQueries
-      withContext(Dispatchers.IO) {
-        maybeCreateOrMigrateSchema(driver)
+      if (::database.isInitialized) return
+      database = withContext(Dispatchers.IO) {
+        val driver = JdbcSqliteDriver("jdbc:sqlite:${databaseFile.absolutePath}", Properties())
+        val database = InternalDatabase(driver)
+        database.transaction {
+          maybeCreateOrMigrateSchema(driver)
+        }
+        database
       }
-      isInitialized = true
     }
   }
 
@@ -98,7 +97,7 @@ class Database(
 
   suspend fun insertOrUpdateTransaction(transaction: Transaction) {
     init()
-    recordQueries.insertOrUpdate(
+    database.transactionsQueries.insertOrUpdate(
       id = transaction.id,
       date = transaction.date.toString(),
       amountCents = (transaction.amount * BigDecimal(100)).toLong(),
@@ -108,12 +107,38 @@ class Database(
 
   suspend fun getAllTransactions(): List<Transaction> {
     init()
-    return recordQueries.selectAll { id, date, amountCents, label ->
+    return database.transactionsQueries.selectAll { id, date, amountCents, label ->
       Transaction(
         id = id,
         date = LocalDate.parse(date),
         amount = BigDecimal(amountCents).divide(BigDecimal(100)),
         label = label,
+      )
+    }.awaitAsList()
+  }
+
+  /** The account balance recorded on [date]. */
+  data class Balance(
+    val date: LocalDate,
+    val amount: BigDecimal,
+  )
+
+  /** Saves a daily balance, replacing any balance already saved for the same date. */
+  suspend fun insertOrUpdateBalance(balance: Balance) {
+    init()
+    database.balancesQueries.insertOrUpdate(
+      date = balance.date.toString(),
+      amountCents = balance.amount.movePointRight(2).longValueExact(),
+    )
+  }
+
+  /** Returns the account's balance history, newest date first. */
+  suspend fun getAllBalances(): List<Balance> {
+    init()
+    return database.balancesQueries.selectAll { date, amountCents ->
+      Balance(
+        date = LocalDate.parse(date),
+        amount = BigDecimal.valueOf(amountCents, 2),
       )
     }.awaitAsList()
   }

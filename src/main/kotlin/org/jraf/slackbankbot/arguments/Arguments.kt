@@ -134,6 +134,6 @@ data class Account(
 )
 
 private fun String.toAccount(): Account {
-  val (name, id, googleSheetsDocId) = split(':')
+  val [name, id, googleSheetsDocId] = split(':')
   return Account(name, id, googleSheetsDocId)
 }

@@ -23,12 +23,16 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
 import org.jraf.klibgocardless.client.GoCardlessClient
 import org.jraf.klibgocardless.client.configuration.HttpConfiguration
 import org.jraf.klibgocardless.client.configuration.HttpLoggingLevel
@@ -99,7 +103,7 @@ private suspend fun startBot(arguments: Arguments.Bot) {
     try {
       var text = ""
       logd("accountArguments=${arguments.accounts}")
-      for ((i, account) in arguments.accounts.withIndex()) {
+      for ([i, account] in arguments.accounts.withIndex()) {
         logd(
           """
         
@@ -110,6 +114,37 @@ private suspend fun startBot(arguments: Arguments.Bot) {
               """.trimIndent(),
         )
 
+        // Balance
+        val balanceResult = goCardlessClient.getBalance(account.id)
+        balanceResult.onSuccess { balance ->
+          logd("balance=$balance")
+
+          // Save balance to db
+          val database = databases[account]!!
+          database.insertOrUpdateBalance(
+            Database.Balance(
+              date = Clock.System.todayIn(TimeZone.UTC),
+              amount = balance,
+            ),
+          )
+
+          // Upload balances to Google Sheets
+          try {
+            uploadBalancesToGoogleSheets(
+              client = googleSheetsClient,
+              database = database,
+              account = account,
+            )
+          } catch (t: Throwable) {
+            if (t is CancellationException) {
+              currentCoroutineContext().ensureActive()
+            }
+            loge(t, "Error uploading balances to Google Sheets for ${account.name}")
+            text += "_${account.name}_\n:warning: Error uploading balances to Google Sheets: ${t.message}\n\n"
+          }
+        }
+
+        // Transactions
         val transactionsResult = goCardlessClient.getTransactions(account.id)
         transactionsResult.fold(
           onFailure = { error ->
@@ -140,6 +175,9 @@ private suspend fun startBot(arguments: Arguments.Bot) {
                 account = account,
               )
             } catch (t: Throwable) {
+              if (t is CancellationException) {
+                currentCoroutineContext().ensureActive()
+              }
               loge(t, "Error uploading transactions to Google Sheets for ${account.name}")
               text += "_${account.name}_\n:warning: Error uploading transactions to Google Sheets: ${t.message}\n\n"
             }
@@ -163,7 +201,7 @@ private suspend fun startBot(arguments: Arguments.Bot) {
                   arguments.ignoreInSpentEarned.any { regex -> regex.toRegex().containsMatchIn(transaction.label) }
                 }
                 // Spent/earned 2 month ago
-                val (spent2MonthsAgo, earned2MonthsAgo, net2MonthsAgo) = transactionsWithoutIgnoredOnes.spentEarnedNet(
+                val [spent2MonthsAgo, earned2MonthsAgo, net2MonthsAgo] = transactionsWithoutIgnoredOnes.spentEarnedNet(
                   startDateInclusive = startOf2MonthsAgo,
                   endDateExclusive = startOf1MonthAgo,
                 )
@@ -173,7 +211,7 @@ private suspend fun startBot(arguments: Arguments.Bot) {
                     "net ${net2MonthsAgo.formatted(withEmoji = true)}\n\n"
 
                 // Spent/earned 1 month ago
-                val (spentLastMonth, earnedLastMonth, netLastMonth) = transactionsWithoutIgnoredOnes.spentEarnedNet(
+                val [spentLastMonth, earnedLastMonth, netLastMonth] = transactionsWithoutIgnoredOnes.spentEarnedNet(
                   startDateInclusive = startOf1MonthAgo,
                   endDateExclusive = startOfThisMonth,
                 )
@@ -191,7 +229,7 @@ private suspend fun startBot(arguments: Arguments.Bot) {
                 }
 
                 // Spent/earned this month
-                val (spentThisMonth, earnedThisMonth, netThisMonth) = transactionsWithoutIgnoredOnes.spentEarnedNet(
+                val [spentThisMonth, earnedThisMonth, netThisMonth] = transactionsWithoutIgnoredOnes.spentEarnedNet(
                   startDateInclusive = startOfThisMonth,
                   endDateExclusive = null,
                 )
@@ -201,7 +239,6 @@ private suspend fun startBot(arguments: Arguments.Bot) {
                     "net ${netThisMonth.formatted(withEmoji = true)}\n"
 
                 // Balance
-                val balanceResult = goCardlessClient.getBalance(account.id)
                 text += if (balanceResult.isFailure) {
                   val e = balanceResult.exceptionOrNull()!!
                   logw(e, "Could not get balance for ${account.name}")
@@ -223,6 +260,9 @@ private suspend fun startBot(arguments: Arguments.Bot) {
       }
 
     } catch (t: Throwable) {
+      if (t is CancellationException) {
+        currentCoroutineContext().ensureActive()
+      }
       logw(t, "Caught exception in main loop")
     }
 
@@ -263,6 +303,18 @@ private suspend fun uploadTransactionsToGoogleSheets(
   client.uploadTransactions(
     spreadsheetId = account.googleSheetsDocId,
     allTransactions = allTransactions,
+  )
+}
+
+private suspend fun uploadBalancesToGoogleSheets(
+  client: GoogleSheetsClient,
+  database: Database,
+  account: Account
+) {
+  val allBalances = database.getAllBalances()
+  client.uploadBalances(
+    spreadsheetId = account.googleSheetsDocId,
+    allBalances = allBalances,
   )
 }
 

@@ -89,26 +89,45 @@ class GoogleSheetsClient(
     spreadsheetId: String,
     allTransactions: List<Database.Transaction>
   ) {
-    val range = "Data!A2"
+    uploadRows(
+      spreadsheetId = spreadsheetId,
+      range = "Transactions!A2",
+      rows = allTransactions.map { transaction ->
+        listOf(
+          transaction.id,
+          transaction.date.toString(),
+          transaction.amount.toString(),
+          transaction.label,
+        )
+      },
+    )
+  }
+
+  /** Writes balance dates and amounts to columns A and B, starting below the header. */
+  fun uploadBalances(
+    spreadsheetId: String,
+    allBalances: List<Database.Balance>,
+  ) {
+    if (allBalances.isEmpty()) return
+    uploadRows(
+      spreadsheetId = spreadsheetId,
+      range = "Balances!A2",
+      rows = allBalances.map { balance ->
+        listOf(
+          balance.date.toString(),
+          balance.amount.toDouble(),
+        )
+      },
+    )
+  }
+
+  private fun uploadRows(
+    spreadsheetId: String,
+    range: String,
+    rows: List<List<Any>>,
+  ) {
     val response = getSheets().spreadsheets().values()
-      .update(
-        spreadsheetId,
-        range,
-        ValueRange().setValues(
-          buildList {
-            for (transaction in allTransactions) {
-              add(
-                listOf(
-                  transaction.id,
-                  transaction.date.toString(),
-                  transaction.amount.toString(),
-                  transaction.label,
-                ),
-              )
-            }
-          },
-        ),
-      )
+      .update(spreadsheetId, range, ValueRange().setValues(rows))
       .setValueInputOption("USER_ENTERED")
       .execute()
     logd("Updated cells: ${response.updatedCells}")

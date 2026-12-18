@@ -120,5 +120,11 @@ tapmoc {
   checkDependencies()
 }
 
+// Fix for tapmoc failing with "Provided Metadata instance has version 2.5.0, while maximum supported version is 2.4.0."
+// See https://github.com/google/dagger/issues/5415
+configurations.configureEach {
+  resolutionStrategy.force(libs.kotlin.metadataJvm)
+}
+
 // `./gradlew refreshVersions` to update dependencies
 // `DOCKER_USERNAME=<your docker hub login> DOCKER_PASSWORD=<your docker hub password> ./gradlew dockerPushImage` to build and push the image

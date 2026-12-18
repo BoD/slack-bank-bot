@@ -1,0 +1,21 @@
+CREATE TABLE Balances (
+  date TEXT NOT NULL PRIMARY KEY,
+  amount_cents INTEGER NOT NULL
+) WITHOUT ROWID;
+
+insertOrUpdate:
+INSERT OR REPLACE INTO Balances (
+  date,
+  amount_cents
+) VALUES (
+  :date,
+  :amountCents
+);
+
+selectAll:
+SELECT
+  date, amount_cents
+FROM
+  Balances
+ORDER BY
+  date DESC;
